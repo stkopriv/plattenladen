@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schallwerk – Dein virtueller Plattenladen</title>
-  <meta name="description" content="Schallwerk: Der virtuelle Plattenladen für Vinyl-Liebhaber. Rock, Jazz, Hip-Hop, Elektronik und mehr – neu und gebraucht." />
+  <title>Schallwerk – Musiker-Tauschbörse</title>
+  <meta name="description" content="Schallwerk: Musiker laden ihre Songs und Projekte hoch – mit Cover, Tags für Genre, Stil, Charakter und BPM. Andere hören rein und laden herunter." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -17,20 +17,13 @@
 
       <nav class="main-nav" aria-label="Hauptnavigation">
         <a href="#katalog">Katalog</a>
-        <a href="#angebote">Angebote</a>
-        <a href="#ueber-uns">Über uns</a>
-        <a href="#kontakt">Kontakt</a>
+        <a href="#hochladen">Hochladen</a>
+        <a href="#ueber">Über die Börse</a>
       </nav>
 
       <div class="header-actions">
         <input id="search" class="search-input" type="search"
-               placeholder="Suche nach Titel, Künstler …" aria-label="Platten durchsuchen" />
-        <button id="cart-button" class="cart-button" aria-label="Warenkorb öffnen">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3 2h2l.4 2H21a1 1 0 0 1 .98 1.2l-1.5 7A1 1 0 0 1 19.5 13H8l.3 1.5a1 1 0 0 0 .98.8H19v2H9.28A3 3 0 0 1 6.35 14.8L4.05 4H3V2zm4 5v4h3V7H7zm5 0v4h4V7h-4z" fill="currentColor"/>
-          </svg>
-          <span id="cart-count" class="cart-count" hidden>0</span>
-        </button>
+               placeholder="Suche nach Titel, Artist, Tag …" aria-label="Projekte durchsuchen" />
       </div>
     </div>
   </header>
@@ -39,15 +32,16 @@
     <section class="hero">
       <div class="container hero-inner">
         <div class="hero-copy">
-          <p class="hero-kicker">Plattenladen seit 1987 – jetzt auch online</p>
-          <h1>Vinyl, das <span class="accent">klingt</span>, wie es klingen soll.</h1>
+          <p class="hero-kicker">Tauschbörse für Musiker·innen</p>
+          <h1>Dein Song hier rein. <span class="accent">Ihr</span> zieht ihn euch runter.</h1>
           <p class="hero-sub">
-            Handverlesene Schallplatten – von Sechsundsechzig bis Streaming-Ära.
-            Neu, gebraucht und jede Platte von uns geprüft und gereinigt.
+            Lade Projekte, Songs und Stems hoch – mit Coverbild und Tags für Genre, Stil,
+            Charakter und BPM. Andere Musiker hören direkt rein und laden herunter,
+            was sie brauchen.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#katalog">Zum Katalog</a>
-            <a class="btn btn-ghost" href="#angebote">Diese Woche im Angebot</a>
+            <a class="btn btn-primary" href="#hochladen">Projekt hochladen</a>
+            <a class="btn btn-ghost" href="#katalog">Katalog ansehen</a>
           </div>
         </div>
         <div class="hero-visual" aria-hidden="true">
@@ -60,39 +54,27 @@
       </div>
     </section>
 
-    <section id="angebote" class="offers">
-      <div class="container">
-        <div class="section-head">
-          <h2>Diese Woche im Angebot</h2>
-          <p>−15&nbsp;% auf alles aus der Abteilung Elektronik.</p>
-        </div>
-        <div id="offer-strip" class="offer-strip"></div>
-      </div>
-    </section>
-
     <section id="katalog" class="catalog">
       <div class="container">
         <div class="section-head">
-          <h2>Unser Katalog</h2>
-          <p>Alle Platten sind auf Lager – Lieferung in 2–4 Werktagen.</p>
+          <h2>Katalog</h2>
+          <p>Alles, was die Community hochgeladen hat.</p>
         </div>
 
+        <p id="storage-warning" class="storage-warning" hidden>
+          Dieser Browser unterstützt keine lokale Datenbank (IndexedDB). Uploads und
+          Demo-Tracks können nicht geladen werden – bitte einen aktuellen Browser nutzen.
+        </p>
+
         <div class="filter-bar" role="toolbar" aria-label="Katalog filtern">
-          <div id="genre-filters" class="genre-filters">
-            <button class="chip is-active" data-genre="alle">Alle</button>
-            <button class="chip" data-genre="Rock">Rock</button>
-            <button class="chip" data-genre="Jazz">Jazz</button>
-            <button class="chip" data-genre="Hip-Hop">Hip-Hop</button>
-            <button class="chip" data-genre="Elektronik">Elektronik</button>
-            <button class="chip" data-genre="Soul & Funk">Soul &amp; Funk</button>
-          </div>
+          <div id="genre-filters" class="genre-filters"></div>
           <label class="sort-label">
             Sortieren:
             <select id="sort" aria-label="Sortierung wählen">
-              <option value="beliebt">Beliebtheit</option>
-              <option value="preis-auf">Preis aufsteigend</option>
-              <option value="preis-ab">Preis absteigend</option>
-              <option value="jahr">Erscheinungsjahr</option>
+              <option value="neueste">Neueste zuerst</option>
+              <option value="titel">Titel A–Z</option>
+              <option value="bpm-auf">BPM aufsteigend</option>
+              <option value="bpm-ab">BPM absteigend</option>
             </select>
           </label>
         </div>
@@ -100,99 +82,153 @@
         <p id="result-info" class="result-info" aria-live="polite"></p>
         <div id="grid" class="grid"></div>
         <p id="empty-state" class="empty-state" hidden>
-          Keine Platten gefunden. Probiere ein anderes Genre oder einen anderen Suchbegriff.
+          Nichts gefunden. Probiere ein anderes Genre, einen anderen Tag – oder lade selbst
+          etwas hoch.
         </p>
       </div>
     </section>
 
-    <section id="ueber-uns" class="about">
-      <div class="container about-inner">
-        <div>
-          <h2>Über uns</h2>
-          <p>
-            Schallwerk ist ein kleiner, unabhängiger Plattenladen mit einem großen Herzen
-            für Vinyl. Seit 1987 sammeln, prüfen und verkaufen wir Schallplatten –
-            erst im Laden an der Ecke, jetzt auch hier im Netz.
-          </p>
-          <ul class="about-list">
-            <li>✔ Jede Gebrauchte: gewaschen, gehört, bewertet</li>
-            <li>✔ Versand im stabilen Vinyl-Schutzkarton</li>
-            <li>✔ 30 Tage Rückgaberecht</li>
-            <li>✔ Platten ankaufen – einfach vorbeibringen</li>
-          </ul>
+    <section id="hochladen" class="upload">
+      <div class="container">
+        <div class="section-head">
+          <h2>Projekt hochladen</h2>
+          <p>Audiodatei auswählen, Cover dazu, Tags setzen – fertig.</p>
         </div>
-        <blockquote class="quote">
-          „Ein guter Laden riecht nach Pappe und staubigem Samt. Das können wir auch online nicht verbergen.“
-          <footer>— Marlies K., Inhaberin</footer>
-        </blockquote>
-      </div>
-    </section>
 
-    <section id="kontakt" class="contact">
-      <div class="container contact-inner">
-        <div>
-          <h2>Kontakt & Öffnungszeiten</h2>
-          <address>
-            Schallwerk Vinyl & More<br />
-            Bassweg 12, 13347 Berlin<br />
-            <a href="tel:+493012345678">+49 30 123 456 78</a><br />
-            <a href="mailto:hallo@schallwerk.example">hallo@schallwerk.example</a>
-          </address>
-          <p class="hours">
-            Mo–Fr 11–19 Uhr · Sa 10–16 Uhr<br />
-            Online-Bestellungen: rund um die Uhr
-          </p>
-        </div>
-        <form id="contact-form" class="contact-form" novalidate>
-          <h3>Nachricht senden</h3>
-          <label>
-            Name
-            <input type="text" name="name" required placeholder="Dein Name" />
-          </label>
-          <label>
-            E-Mail
-            <input type="email" name="email" required placeholder="du@example.com" />
-          </label>
-          <label>
-            Nachricht
-            <textarea name="message" rows="4" required placeholder="Was suchst du?"></textarea>
-          </label>
-          <button class="btn btn-primary" type="submit">Absenden</button>
-          <p id="form-status" class="form-status" role="status"></p>
+        <form id="upload-form" class="upload-form" novalidate>
+          <div class="upload-grid">
+            <div class="upload-col">
+              <div id="audio-drop" class="dropzone" role="button" tabindex="0"
+                   aria-label="Audiodatei auswählen oder hierher ziehen">
+                <span class="dropzone-icon" aria-hidden="true">⇪</span>
+                <strong>Audiodatei hierher ziehen</strong>
+                <span>oder klicken zum Auswählen (MP3, WAV, OGG, FLAC …)</span>
+              </div>
+              <input id="audio-input" type="file" accept="audio/*" hidden />
+              <p id="audio-file-info" class="file-info" aria-live="polite"></p>
+
+              <label class="field">
+                Titel *
+                <input id="track-title" type="text" required placeholder="z. B. Nachtüberquerung" />
+              </label>
+              <label class="field">
+                Artist / Projekt *
+                <input id="track-artist" type="text" required placeholder="z. B. Die Automaten" />
+              </label>
+              <label class="field">
+                Beschreibung / Notizen
+                <textarea id="track-notes" rows="3"
+                          placeholder="Worum geht es? Was ist enthalten (Stems, MIDI …)?"></textarea>
+              </label>
+            </div>
+
+            <div class="upload-col">
+              <div class="cover-picker">
+                <img id="cover-preview" alt="Cover-Vorschau" hidden />
+                <div id="cover-placeholder" class="cover-placeholder" aria-hidden="true">🖼</div>
+              </div>
+              <label class="field">
+                Coverbild (optional)
+                <input id="cover-input" type="file" accept="image/*" />
+              </label>
+
+              <label class="field">
+                Genre *
+                <select id="track-genre" required>
+                  <option value="">Bitte wählen …</option>
+                  <option>Hip-Hop</option>
+                  <option>Techno</option>
+                  <option>House</option>
+                  <option>Ambient</option>
+                  <option>Lo-Fi</option>
+                  <option>Synthwave</option>
+                  <option>Rock</option>
+                  <option>Pop</option>
+                  <option>Jazz</option>
+                  <option>Metal</option>
+                  <option>Folk</option>
+                  <option>Andere</option>
+                </select>
+              </label>
+              <label class="field">
+                Stil
+                <input id="track-style" type="text" placeholder="z. B. Boom Bap, Melodic Techno" />
+              </label>
+
+              <fieldset class="field">
+                <legend>Charakter</legend>
+                <div id="charakter-chips" class="char-chips"></div>
+              </fieldset>
+
+              <div class="field-row">
+                <label class="field">
+                  BPM
+                  <input id="track-bpm" type="number" min="40" max="300" placeholder="z. B. 120" />
+                </label>
+                <label class="field">
+                  Tonart
+                  <select id="track-key">
+                    <option value="">–</option>
+                    <option>C-Dur</option><option>a-Moll</option>
+                    <option>G-Dur</option><option>e-Moll</option>
+                    <option>D-Dur</option><option>b-Moll</option>
+                    <option>A-Dur</option><option>fis-Moll</option>
+                    <option>E-Dur</option><option>cis-Moll</option>
+                    <option>F-Dur</option><option>d-Moll</option>
+                    <option>B-Dur</option><option>g-Moll</option>
+                    <option>Es-Dur</option><option>c-Moll</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="upload-actions">
+            <button class="btn btn-primary" type="submit">Hochladen</button>
+            <p id="upload-status" class="form-status" role="status"></p>
+          </div>
         </form>
       </div>
     </section>
-  </main>
 
-  <div id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
-    <div id="cart-backdrop" class="cart-backdrop"></div>
-    <aside class="cart-panel">
-      <header class="cart-head">
-        <h2 id="cart-title">Warenkorb</h2>
-        <button id="cart-close" class="icon-button" aria-label="Warenkorb schließen">✕</button>
-      </header>
-      <div id="cart-items" class="cart-items"></div>
-      <p id="cart-empty" class="cart-empty">Dein Warenkorb ist noch leer.</p>
-      <footer class="cart-foot">
-        <div class="cart-total-row">
-          <span>Zwischensumme</span>
-          <strong id="cart-total">0,00&nbsp;€</strong>
+    <section id="ueber" class="about">
+      <div class="container about-inner">
+        <div>
+          <h2>Über die Börse</h2>
+          <p>
+            Schallwerk ist ein Treffpunkt für Musiker·innen: Statt Platten zu verkaufen,
+            stellen wir Songs und Projekte bereit. Hochladen, reinhören, herunterladen,
+            weitermachen.
+          </p>
+          <ul class="about-list">
+            <li>✔ Vorschau direkt im Browser</li>
+            <li>✔ Coverbild und Tags für Genre, Stil, Charakter, BPM, Tonart</li>
+            <li>✔ Download in Originalqualität</li>
+            <li>✔ Upload per Drag &amp; Drop</li>
+          </ul>
+          <p class="about-note">
+            <strong>Prototyp-Hinweis:</strong> Alle Uploads und Downloads werden lokal in
+            deinem Browser (IndexedDB) gespeichert – nichts verlässt dein Gerät. Für eine
+            echte Plattform mit geteilten Uploads wäre ein Server oder Cloud-Backend der
+            nächste Schritt.
+          </p>
         </div>
-        <p class="cart-note">inkl. MwSt. · Versand 4,90 € (frei ab 75 €)</p>
-        <button id="checkout" class="btn btn-primary btn-block">Zur Kasse</button>
-      </footer>
-    </aside>
-  </div>
+        <blockquote class="quote">
+          „Der schnellste Weg zu einem neuen Song ist der Song von jemand anderem.“
+          <footer>— Schallwerk-Motto</footer>
+        </blockquote>
+      </div>
+    </section>
+  </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>© <span id="year"></span> Schallwerk Vinyl &amp; More — Demo-Website. Alle Alben sind fiktive Beispieldaten.</p>
+      <p>© <span id="year"></span> Schallwerk — Musiker-Tauschbörse (Prototyp). Demo-Tracks sind synthetisch erzeugt.</p>
       <nav aria-label="Rechtliches">
         <a href="#">Impressum</a>
         <a href="#">Datenschutz</a>
-        <a href="#">AGB</a>
       </nav>
     </div>
   </footer>
@@ -200,27 +236,36 @@
   <template id="card-template">
     <article class="card">
       <div class="cover">
-        <span class="cover-disc" aria-hidden="true"></span>
-        <span class="cover-artist"></span>
-        <span class="cover-title"></span>
-        <span class="badge"></span>
+        <span class="cover-fallback" aria-hidden="true"></span>
+        <img class="cover-img" alt="" hidden />
+        <button class="play-button" type="button" aria-label="Vorschau abspielen">▶</button>
+        <div class="card-progress" hidden></div>
       </div>
       <div class="card-body">
         <h3 class="card-title"></h3>
         <p class="card-artist"></p>
+        <p class="card-notes"></p>
+        <div class="tag-row">
+          <span class="tag tag-genre"></span>
+          <span class="tag tag-style"></span>
+        </div>
+        <div class="char-row"></div>
         <div class="card-meta">
-          <span class="card-genre"></span>
-          <span class="card-year"></span>
-          <span class="card-condition"></span>
+          <span class="meta-bpm"></span>
+          <span class="meta-key"></span>
+          <span class="meta-size"></span>
+          <span class="meta-date"></span>
         </div>
         <div class="card-foot">
-          <span class="card-price"></span>
-          <button class="btn btn-small add-to-cart" type="button">In den Korb</button>
+          <button class="btn btn-small btn-download" type="button">Herunterladen</button>
+          <button class="icon-button btn-delete" type="button" aria-label="Projekt löschen">🗑</button>
         </div>
       </div>
     </article>
   </template>
 
+  <script src="db.js"></script>
+  <script src="demo-tracks.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
