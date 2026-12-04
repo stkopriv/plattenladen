@@ -12,20 +12,31 @@ const state = {
   sort: "neueste",
 };
 
+const MB = 1024 * 1024;
+const MAX_AUDIO_BYTES = 100 * MB;
+const MAX_PROJECT_BYTES = 500 * MB;
+
 const player = { audio: new Audio(), id: null, url: null };
 const coverUrls = new Map();
 
 let selectedAudio = null;
+let selectedProject = null;
 let selectedCover = null;
 let coverPreviewUrl = null;
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 
-const MB = 1024 * 1024;
-const MAX_UPLOAD_BYTES = 100 * MB;
-
 const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+
+function switchTab(name) {
+  for (const panel of $$(".tab-panel")) panel.hidden = panel.id !== `panel-${name}`;
+  for (const tab of $$(".top-tab")) {
+    const active = tab.dataset.tab === name;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+  }
+}
 
 /* ---------- Catalog ---------- */
 
@@ -139,8 +150,16 @@ function trackCard(track) {
     track.audio.size >= MB ? `${(track.audio.size / MB).toFixed(1)} MB` : `${Math.round(track.audio.size / 1024)} KB`;
   node.querySelector(".meta-date").textContent = dateFmt.format(new Date(track.uploadedAt));
 
-  node.querySelector(".btn-download").addEventListener("click", () => downloadTrack(track.id));
+  node.querySelector(".btn-download").addEventListener("click", () => downloadFile(track, "audio"));
   node.querySelector(".btn-delete").addEventListener("click", () => deleteTrack(track.id));
+
+  const projectButton = node.querySelector(".btn-project");
+  if (track.project) {
+    projectButton.hidden = false;
+    projectButton.textContent = `Projekt (.${(track.project.name.split(".").pop() || "zip").toLowerCase()})`;
+    projectButton.setAttribute("aria-label", `Projektdatei von „${track.title}“ herunterladen`);
+    projectButton.addEventListener("click", () => downloadFile(track, "project"));
+  }
   return node;
 }
 
@@ -152,26 +171,37 @@ function renderGrid() {
   updatePlayButtons();
 }
 
-function renderGenreChips() {
-  const container = $("#genre-filters");
-  const genres = [...new Set(state.tracks.map((t) => t.tags.genre))].sort((a, b) =>
-    a.localeCompare(b, "de")
-  );
-  const chips = [["alle", "Alle"], ...genres.map((g) => [g, g])];
+function renderGenreNav() {
+  const container = $("#genre-nav");
+  const counts = new Map();
+  for (const track of state.tracks) {
+    counts.set(track.tags.genre, (counts.get(track.tags.genre) || 0) + 1);
+  }
+  const genres = [...counts.keys()].sort((a, b) => a.localeCompare(b, "de"));
+  const entries = [["alle", "Alle", state.tracks.length]];
+  for (const genre of genres) entries.push([genre, genre, counts.get(genre)]);
+
   container.replaceChildren(
-    ...chips.map(([value, label]) => {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.className = `chip${state.genre === value ? " is-active" : ""}`;
-      chip.dataset.genre = value;
-      chip.textContent = label;
-      return chip;
+    ...entries.map(([value, label, count]) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = `genre-item${state.genre === value ? " is-active" : ""}`;
+      item.dataset.genre = value;
+      item.setAttribute("aria-pressed", String(state.genre === value));
+      const name = document.createElement("span");
+      name.className = "genre-name";
+      name.textContent = label;
+      const countEl = document.createElement("span");
+      countEl.className = "genre-count";
+      countEl.textContent = String(count);
+      item.append(name, countEl);
+      return item;
     })
   );
 }
 
 function renderAll() {
-  renderGenreChips();
+  renderGenreNav();
   renderGrid();
 }
 
@@ -233,12 +263,13 @@ function togglePlay(id) {
 
 /* ---------- Actions ---------- */
 
-function downloadTrack(id) {
-  const track = state.tracks.find((t) => t.id === id);
-  if (!track) return;
-  const extension = (track.audio.name.match(/\.[a-z0-9]+$/i) || [""])[0];
-  const safeName = `${track.artist} - ${track.title}${extension}`.replace(/[\\/:*?"<>|]/g, "_");
-  const url = URL.createObjectURL(track.audio.blob);
+function downloadFile(track, kind) {
+  const file = kind === "project" ? track.project : track.audio;
+  if (!file) return;
+  const extension = (file.name.match(/\.[a-z0-9]+$/i) || [""])[0];
+  const suffix = kind === "project" ? " (Projekt)" : "";
+  const safeName = `${track.artist} - ${track.title}${suffix}${extension}`.replace(/[\\/:*?"<>|]/g, "_");
+  const url = URL.createObjectURL(file.blob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = safeName;
@@ -246,7 +277,8 @@ function downloadTrack(id) {
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  showToast(`Download von „${track.title}“ gestartet`);
+  const what = kind === "project" ? "Projektdatei" : "Download";
+  showToast(`${what} von „${track.title}“ gestartet`);
 }
 
 async function deleteTrack(id) {
@@ -273,13 +305,31 @@ function setAudioFile(file) {
     selectedAudio = null;
     return;
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (file.size > MAX_AUDIO_BYTES) {
     $("#audio-file-info").textContent = `Datei zu groß (max. 100 MB, aktuell ${(file.size / MB).toFixed(1)} MB).`;
     selectedAudio = null;
     return;
   }
   selectedAudio = file;
   $("#audio-file-info").textContent = `Ausgewählt: ${file.name} (${(file.size / MB).toFixed(1)} MB)`;
+  $("#upload-status").textContent = "";
+}
+
+function setProjectFile(file) {
+  if (!file) return;
+  const isZip = /\.(zip|zipx)$/i.test(file.name) || /zip/i.test(file.type);
+  if (!isZip) {
+    $("#project-file-info").textContent = "Bitte eine ZIP-Datei wählen (Projektordner von Reaper, Cubase & Co. vorher zippen).";
+    selectedProject = null;
+    return;
+  }
+  if (file.size > MAX_PROJECT_BYTES) {
+    $("#project-file-info").textContent = `ZIP zu groß (max. 500 MB, aktuell ${(file.size / MB).toFixed(1)} MB).`;
+    selectedProject = null;
+    return;
+  }
+  selectedProject = file;
+  $("#project-file-info").textContent = `Projekt: ${file.name} (${(file.size / MB).toFixed(1)} MB)`;
   $("#upload-status").textContent = "";
 }
 
@@ -302,8 +352,10 @@ function setCoverFile(file) {
 function resetUploadForm() {
   $("#upload-form").reset();
   selectedAudio = null;
+  selectedProject = null;
   selectedCover = null;
   $("#audio-file-info").textContent = "";
+  $("#project-file-info").textContent = "";
   $("#upload-status").textContent = "";
   const preview = $("#cover-preview");
   if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
@@ -357,6 +409,14 @@ async function handleUpload(event) {
     cover: selectedCover
       ? { blob: selectedCover, name: selectedCover.name, type: selectedCover.type }
       : null,
+    project: selectedProject
+      ? {
+          blob: selectedProject,
+          name: selectedProject.name,
+          type: selectedProject.type || "application/zip",
+          size: selectedProject.size,
+        }
+      : null,
     uploadedAt: Date.now(),
     demo: false,
   };
@@ -404,11 +464,25 @@ function renderCharacterChips() {
 }
 
 function bindEvents() {
-  $("#genre-filters").addEventListener("click", (event) => {
-    const chip = event.target.closest(".chip");
-    if (!chip) return;
-    state.genre = chip.dataset.genre;
+  $(".top-tabs").addEventListener("click", (event) => {
+    const tab = event.target.closest(".top-tab");
+    if (tab) switchTab(tab.dataset.tab);
+  });
+
+  document.querySelectorAll("[data-goto-tab]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      switchTab(link.dataset.gotoTab);
+      document.getElementById("hochladen")?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  $("#genre-nav").addEventListener("click", (event) => {
+    const item = event.target.closest(".genre-item");
+    if (!item) return;
+    state.genre = item.dataset.genre;
     renderAll();
+    switchTab("katalog");
   });
 
   $("#search").addEventListener("input", (event) => {
@@ -460,6 +534,27 @@ function bindEvents() {
     setAudioFile(event.dataTransfer.files[0]);
   });
   audioInput.addEventListener("change", () => setAudioFile(audioInput.files[0]));
+
+  const projectDrop = $("#project-drop");
+  const projectInput = $("#project-input");
+  projectDrop.addEventListener("click", () => projectInput.click());
+  projectDrop.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      projectInput.click();
+    }
+  });
+  projectDrop.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    projectDrop.classList.add("is-dragover");
+  });
+  projectDrop.addEventListener("dragleave", () => projectDrop.classList.remove("is-dragover"));
+  projectDrop.addEventListener("drop", (event) => {
+    event.preventDefault();
+    projectDrop.classList.remove("is-dragover");
+    setProjectFile(event.dataTransfer.files[0]);
+  });
+  projectInput.addEventListener("change", () => setProjectFile(projectInput.files[0]));
 
   $("#cover-input").addEventListener("change", (event) =>
     setCoverFile(event.target.files[0])

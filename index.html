@@ -15,10 +15,11 @@
         <span class="logo-text">Schall<em>werk</em></span>
       </a>
 
-      <nav class="main-nav" aria-label="Hauptnavigation">
-        <a href="#katalog">Katalog</a>
-        <a href="#hochladen">Hochladen</a>
-        <a href="#ueber">Über die Börse</a>
+      <nav class="top-tabs" role="tablist" aria-label="Bereiche">
+        <button class="top-tab is-active" id="tab-katalog" data-tab="katalog" role="tab"
+                aria-selected="true" aria-controls="panel-katalog" type="button">Katalog</button>
+        <button class="top-tab" id="tab-hochladen" data-tab="hochladen" role="tab"
+                aria-selected="false" aria-controls="panel-hochladen" type="button">Hochladen</button>
       </nav>
 
       <div class="header-actions">
@@ -28,198 +29,216 @@
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="hero-kicker">Tauschbörse für Musiker·innen</p>
-          <h1>Dein Song hier rein. <span class="accent">Ihr</span> zieht ihn euch runter.</h1>
-          <p class="hero-sub">
-            Lade Projekte, Songs und Stems hoch – mit Coverbild und Tags für Genre, Stil,
-            Charakter und BPM. Andere Musiker hören direkt rein und laden herunter,
-            was sie brauchen.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#hochladen">Projekt hochladen</a>
-            <a class="btn btn-ghost" href="#katalog">Katalog ansehen</a>
-          </div>
-        </div>
-        <div class="hero-visual" aria-hidden="true">
-          <div class="vinyl-stack">
-            <div class="vinyl vinyl-3"></div>
-            <div class="vinyl vinyl-2"></div>
-            <div class="vinyl vinyl-1"><span class="vinyl-label">SW</span></div>
-          </div>
-        </div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-inner">
+        <h2 class="sidebar-title">Genres</h2>
+        <nav id="genre-nav" class="genre-nav" aria-label="Katalog nach Genre filtern"></nav>
+        <p class="sidebar-note">Auswahl filtert den Katalog.</p>
       </div>
-    </section>
+    </aside>
 
-    <section id="katalog" class="catalog">
-      <div class="container">
-        <div class="section-head">
-          <h2>Katalog</h2>
-          <p>Alles, was die Community hochgeladen hat.</p>
-        </div>
-
-        <p id="storage-warning" class="storage-warning" hidden>
-          Dieser Browser unterstützt keine lokale Datenbank (IndexedDB). Uploads und
-          Demo-Tracks können nicht geladen werden – bitte einen aktuellen Browser nutzen.
-        </p>
-
-        <div class="filter-bar" role="toolbar" aria-label="Katalog filtern">
-          <div id="genre-filters" class="genre-filters"></div>
-          <label class="sort-label">
-            Sortieren:
-            <select id="sort" aria-label="Sortierung wählen">
-              <option value="neueste">Neueste zuerst</option>
-              <option value="titel">Titel A–Z</option>
-              <option value="bpm-auf">BPM aufsteigend</option>
-              <option value="bpm-ab">BPM absteigend</option>
-            </select>
-          </label>
-        </div>
-
-        <p id="result-info" class="result-info" aria-live="polite"></p>
-        <div id="grid" class="grid"></div>
-        <p id="empty-state" class="empty-state" hidden>
-          Nichts gefunden. Probiere ein anderes Genre, einen anderen Tag – oder lade selbst
-          etwas hoch.
-        </p>
-      </div>
-    </section>
-
-    <section id="hochladen" class="upload">
-      <div class="container">
-        <div class="section-head">
-          <h2>Projekt hochladen</h2>
-          <p>Audiodatei auswählen, Cover dazu, Tags setzen – fertig.</p>
-        </div>
-
-        <form id="upload-form" class="upload-form" novalidate>
-          <div class="upload-grid">
-            <div class="upload-col">
-              <div id="audio-drop" class="dropzone" role="button" tabindex="0"
-                   aria-label="Audiodatei auswählen oder hierher ziehen">
-                <span class="dropzone-icon" aria-hidden="true">⇪</span>
-                <strong>Audiodatei hierher ziehen</strong>
-                <span>oder klicken zum Auswählen (MP3, WAV, OGG, FLAC …)</span>
+    <main class="main-area" id="top">
+      <section id="panel-katalog" class="tab-panel" role="tabpanel" aria-labelledby="tab-katalog">
+        <section class="hero">
+          <div class="hero-inner">
+            <div class="hero-copy">
+              <p class="hero-kicker">Tauschbörse für Musiker·innen</p>
+              <h1>Dein Song hier rein. <span class="accent">Ihr</span> zieht ihn euch runter.</h1>
+              <p class="hero-sub">
+                Lade Songs, Stems und ganze DAW-Projekte hoch – mit Coverbild und Tags
+                für Genre, Stil, Charakter und BPM. Andere Musiker hören direkt rein
+                und laden herunter, was sie brauchen.
+              </p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#hochladen" data-goto-tab="hochladen">Projekt hochladen</a>
+                <a class="btn btn-ghost" href="#katalog">Katalog ansehen</a>
               </div>
-              <input id="audio-input" type="file" accept="audio/*" hidden />
-              <p id="audio-file-info" class="file-info" aria-live="polite"></p>
-
-              <label class="field">
-                Titel *
-                <input id="track-title" type="text" required placeholder="z. B. Nachtüberquerung" />
-              </label>
-              <label class="field">
-                Artist / Projekt *
-                <input id="track-artist" type="text" required placeholder="z. B. Die Automaten" />
-              </label>
-              <label class="field">
-                Beschreibung / Notizen
-                <textarea id="track-notes" rows="3"
-                          placeholder="Worum geht es? Was ist enthalten (Stems, MIDI …)?"></textarea>
-              </label>
             </div>
-
-            <div class="upload-col">
-              <div class="cover-picker">
-                <img id="cover-preview" alt="Cover-Vorschau" hidden />
-                <div id="cover-placeholder" class="cover-placeholder" aria-hidden="true">🖼</div>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="vinyl-stack">
+                <div class="vinyl vinyl-3"></div>
+                <div class="vinyl vinyl-2"></div>
+                <div class="vinyl vinyl-1"><span class="vinyl-label">SW</span></div>
               </div>
-              <label class="field">
-                Coverbild (optional)
-                <input id="cover-input" type="file" accept="image/*" />
-              </label>
+            </div>
+          </div>
+        </section>
 
-              <label class="field">
-                Genre *
-                <select id="track-genre" required>
-                  <option value="">Bitte wählen …</option>
-                  <option>Hip-Hop</option>
-                  <option>Techno</option>
-                  <option>House</option>
-                  <option>Ambient</option>
-                  <option>Lo-Fi</option>
-                  <option>Synthwave</option>
-                  <option>Rock</option>
-                  <option>Pop</option>
-                  <option>Jazz</option>
-                  <option>Metal</option>
-                  <option>Folk</option>
-                  <option>Andere</option>
-                </select>
-              </label>
-              <label class="field">
-                Stil
-                <input id="track-style" type="text" placeholder="z. B. Boom Bap, Melodic Techno" />
-              </label>
+        <section id="katalog" class="catalog">
+          <div class="section-head">
+            <h2>Katalog</h2>
+            <p>Alles, was die Community hochgeladen hat.</p>
+          </div>
 
-              <fieldset class="field">
-                <legend>Charakter</legend>
-                <div id="charakter-chips" class="char-chips"></div>
-              </fieldset>
+          <p id="storage-warning" class="storage-warning" hidden>
+            Dieser Browser unterstützt keine lokale Datenbank (IndexedDB). Uploads und
+            Demo-Tracks können nicht geladen werden – bitte einen aktuellen Browser nutzen.
+          </p>
 
-              <div class="field-row">
+          <div class="filter-bar" role="toolbar" aria-label="Katalog sortieren">
+            <label class="sort-label">
+              Sortieren:
+              <select id="sort" aria-label="Sortierung wählen">
+                <option value="neueste">Neueste zuerst</option>
+                <option value="titel">Titel A–Z</option>
+                <option value="bpm-auf">BPM aufsteigend</option>
+                <option value="bpm-ab">BPM absteigend</option>
+              </select>
+            </label>
+          </div>
+
+          <p id="result-info" class="result-info" aria-live="polite"></p>
+          <div id="grid" class="grid"></div>
+          <p id="empty-state" class="empty-state" hidden>
+            Nichts gefunden. Probiere ein anderes Genre, einen anderen Tag – oder lade selbst
+            etwas hoch.
+          </p>
+        </section>
+
+        <section id="ueber" class="about">
+          <div class="about-inner">
+            <div>
+              <h2>Über die Börse</h2>
+              <p>
+                Schallwerk ist ein Treffpunkt für Musiker·innen: Statt Platten zu verkaufen,
+                stellen wir Songs und Projekte bereit. Hochladen, reinhören, herunterladen,
+                weitermachen.
+              </p>
+              <ul class="about-list">
+                <li>✔ Vorschau direkt im Browser</li>
+                <li>✔ Coverbild und Tags für Genre, Stil, Charakter, BPM, Tonart</li>
+                <li>✔ Projektdateien (Reaper, Cubase, Ableton …) als ZIP</li>
+                <li>✔ Download in Originalqualität</li>
+              </ul>
+              <p class="about-note">
+                <strong>Prototyp-Hinweis:</strong> Alle Uploads und Downloads werden lokal in
+                deinem Browser (IndexedDB) gespeichert – nichts verlässt dein Gerät. Für eine
+                echte Plattform mit geteilten Uploads wäre ein Server oder Cloud-Backend der
+                nächste Schritt.
+              </p>
+            </div>
+            <blockquote class="quote">
+              „Der schnellste Weg zu einem neuen Song ist der Song von jemand anderem.“
+              <footer>— Schallwerk-Motto</footer>
+            </blockquote>
+          </div>
+        </section>
+      </section>
+
+      <section id="panel-hochladen" class="tab-panel" hidden role="tabpanel" aria-labelledby="tab-hochladen">
+        <section id="hochladen" class="upload">
+          <div class="section-head">
+            <h2>Projekt hochladen</h2>
+            <p>Audiodatei auswählen, Cover dazu, Tags setzen – fertig.</p>
+          </div>
+
+          <form id="upload-form" class="upload-form" novalidate>
+            <div class="upload-grid">
+              <div class="upload-col">
+                <div id="audio-drop" class="dropzone" role="button" tabindex="0"
+                     aria-label="Audiodatei auswählen oder hierher ziehen">
+                  <span class="dropzone-icon" aria-hidden="true">⇪</span>
+                  <strong>Audiodatei hierher ziehen</strong>
+                  <span>oder klicken zum Auswählen (MP3, WAV, OGG, FLAC …)</span>
+                </div>
+                <input id="audio-input" type="file" accept="audio/*" hidden />
+                <p id="audio-file-info" class="file-info" aria-live="polite"></p>
+
+                <div id="project-drop" class="dropzone dropzone-small" role="button" tabindex="0"
+                     aria-label="Projektdatei als ZIP auswählen oder hierher ziehen">
+                  <span class="dropzone-icon" aria-hidden="true">🗜</span>
+                  <strong>Projektdatei als ZIP (optional)</strong>
+                  <span>Reaper, Cubase, Ableton &amp; Co. – Projektordner zippen und hierher ziehen</span>
+                </div>
+                <input id="project-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" hidden />
+                <p id="project-file-info" class="file-info" aria-live="polite"></p>
+
                 <label class="field">
-                  BPM
-                  <input id="track-bpm" type="number" min="40" max="300" placeholder="z. B. 120" />
+                  Titel *
+                  <input id="track-title" type="text" required placeholder="z. B. Nachtüberquerung" />
                 </label>
                 <label class="field">
-                  Tonart
-                  <select id="track-key">
-                    <option value="">–</option>
-                    <option>C-Dur</option><option>a-Moll</option>
-                    <option>G-Dur</option><option>e-Moll</option>
-                    <option>D-Dur</option><option>b-Moll</option>
-                    <option>A-Dur</option><option>fis-Moll</option>
-                    <option>E-Dur</option><option>cis-Moll</option>
-                    <option>F-Dur</option><option>d-Moll</option>
-                    <option>B-Dur</option><option>g-Moll</option>
-                    <option>Es-Dur</option><option>c-Moll</option>
+                  Artist / Projekt *
+                  <input id="track-artist" type="text" required placeholder="z. B. Die Automaten" />
+                </label>
+                <label class="field">
+                  Beschreibung / Notizen
+                  <textarea id="track-notes" rows="3"
+                            placeholder="Worum geht es? Was ist enthalten (Stems, MIDI …)?"></textarea>
+                </label>
+              </div>
+
+              <div class="upload-col">
+                <div class="cover-picker">
+                  <img id="cover-preview" alt="Cover-Vorschau" hidden />
+                  <div id="cover-placeholder" class="cover-placeholder" aria-hidden="true">🖼</div>
+                </div>
+                <label class="field">
+                  Coverbild (optional)
+                  <input id="cover-input" type="file" accept="image/*" />
+                </label>
+
+                <label class="field">
+                  Genre *
+                  <select id="track-genre" required>
+                    <option value="">Bitte wählen …</option>
+                    <option>Hip-Hop</option>
+                    <option>Techno</option>
+                    <option>House</option>
+                    <option>Ambient</option>
+                    <option>Lo-Fi</option>
+                    <option>Synthwave</option>
+                    <option>Rock</option>
+                    <option>Pop</option>
+                    <option>Jazz</option>
+                    <option>Metal</option>
+                    <option>Folk</option>
+                    <option>Andere</option>
                   </select>
                 </label>
+                <label class="field">
+                  Stil
+                  <input id="track-style" type="text" placeholder="z. B. Boom Bap, Melodic Techno" />
+                </label>
+
+                <fieldset class="field">
+                  <legend>Charakter</legend>
+                  <div id="charakter-chips" class="char-chips"></div>
+                </fieldset>
+
+                <div class="field-row">
+                  <label class="field">
+                    BPM
+                    <input id="track-bpm" type="number" min="40" max="300" placeholder="z. B. 120" />
+                  </label>
+                  <label class="field">
+                    Tonart
+                    <select id="track-key">
+                      <option value="">–</option>
+                      <option>C-Dur</option><option>a-Moll</option>
+                      <option>G-Dur</option><option>e-Moll</option>
+                      <option>D-Dur</option><option>b-Moll</option>
+                      <option>A-Dur</option><option>fis-Moll</option>
+                      <option>E-Dur</option><option>cis-Moll</option>
+                      <option>F-Dur</option><option>d-Moll</option>
+                      <option>B-Dur</option><option>g-Moll</option>
+                      <option>Es-Dur</option><option>c-Moll</option>
+                    </select>
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="upload-actions">
-            <button class="btn btn-primary" type="submit">Hochladen</button>
-            <p id="upload-status" class="form-status" role="status"></p>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <section id="ueber" class="about">
-      <div class="container about-inner">
-        <div>
-          <h2>Über die Börse</h2>
-          <p>
-            Schallwerk ist ein Treffpunkt für Musiker·innen: Statt Platten zu verkaufen,
-            stellen wir Songs und Projekte bereit. Hochladen, reinhören, herunterladen,
-            weitermachen.
-          </p>
-          <ul class="about-list">
-            <li>✔ Vorschau direkt im Browser</li>
-            <li>✔ Coverbild und Tags für Genre, Stil, Charakter, BPM, Tonart</li>
-            <li>✔ Download in Originalqualität</li>
-            <li>✔ Upload per Drag &amp; Drop</li>
-          </ul>
-          <p class="about-note">
-            <strong>Prototyp-Hinweis:</strong> Alle Uploads und Downloads werden lokal in
-            deinem Browser (IndexedDB) gespeichert – nichts verlässt dein Gerät. Für eine
-            echte Plattform mit geteilten Uploads wäre ein Server oder Cloud-Backend der
-            nächste Schritt.
-          </p>
-        </div>
-        <blockquote class="quote">
-          „Der schnellste Weg zu einem neuen Song ist der Song von jemand anderem.“
-          <footer>— Schallwerk-Motto</footer>
-        </blockquote>
-      </div>
-    </section>
-  </main>
+            <div class="upload-actions">
+              <button class="btn btn-primary" type="submit">Hochladen</button>
+              <p id="upload-status" class="form-status" role="status"></p>
+            </div>
+          </form>
+        </section>
+      </section>
+    </main>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -257,7 +276,10 @@
           <span class="meta-date"></span>
         </div>
         <div class="card-foot">
-          <button class="btn btn-small btn-download" type="button">Herunterladen</button>
+          <div class="card-actions">
+            <button class="btn btn-small btn-download" type="button">Herunterladen</button>
+            <button class="btn btn-small btn-ghost btn-project" type="button" hidden></button>
+          </div>
           <button class="icon-button btn-delete" type="button" aria-label="Projekt löschen">🗑</button>
         </div>
       </div>

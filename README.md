@@ -6,11 +6,14 @@ herunter, was sie brauchen.
 
 ## Funktionen
 
-- Upload per Drag & Drop (MP3, WAV, OGG, FLAC …, max. 100 MB) mit optionalem Coverbild
+- Zwei Tabs oben: **Katalog** und **Hochladen**
+- **Genre-Sidebar links** (auf Mobil horizontal scrollbar) mit Stückzahlen je Genre
+- Audio-Upload per Drag & Drop (MP3, WAV, OGG, FLAC …, max. 100 MB) mit optionalem Coverbild
+- **Projektdatei-Upload als ZIP** (Reaper, Cubase, Ableton …, max. 500 MB) – optional, eigener Download-Button auf der Karte
 - Tags: Genre (Pflicht), Stil, Charakter (Mehrfachauswahl), BPM, Tonart, Notizen
 - Vorschau-Player mit Fortschrittsbalken direkt in der Karte
 - Download in Originalqualität, benannt nach `Artist - Titel`
-- Katalog mit Suche (Titel, Artist, Tags), Genre-Filter und Sortierung
+- Katalog mit Suche (Titel, Artist, Tags) und Sortierung
 - Beim ersten Start werden vier synthetisch erzeugte Demo-Tracks angelegt,
   damit Vorschau und Download sofort testbar sind
 
