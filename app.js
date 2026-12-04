@@ -1,232 +1,377 @@
 "use strict";
 
-const RECORDS = [
-  { id: 1,  title: "Nachtüberquerung",      artist: "Die Automaten",     genre: "Elektronik",  year: 2021, price: 24.99, condition: "Neu",        badge: "Neu",        popularity: 92, palette: ["#1f3b73", "#8fb6ff"] },
-  { id: 2,  title: "Zement & Rosen",        artist: "Kassandra Vox",     genre: "Rock",        year: 2019, price: 21.5,  condition: "Neu",        badge: "Neu",        popularity: 78, palette: ["#7a1f2b", "#ffb199"] },
-  { id: 3,  title: "Blaugold Sessions",     artist: "Milo Ferguson Trio", genre: "Jazz",       year: 1967, price: 34.0,  condition: "Sehr gut",   badge: "Rare",       popularity: 88, palette: ["#3b2f63", "#e8b45a"] },
-  { id: 4,  title: "Allee der Zeiten",     artist: "Provinz Route 9",   genre: "Rock",        year: 1984, price: 14.9,  condition: "Gebraucht",  badge: "Gebraucht",  popularity: 64, used: true, palette: ["#5a4a2a", "#ffd98a"] },
-  { id: 5,  title: "Kassettengeschichten",  artist: "MC Hallensprecher", genre: "Hip-Hop",     year: 2016, price: 27.99, condition: "Neu",        badge: null,         popularity: 81, palette: ["#2f4858", "#9be3d9"] },
-  { id: 6,  title: "Solarmaschine",         artist: "Kosmoswerk",        genre: "Elektronik",  year: 1998, price: 18.99, condition: "Neu",        badge: "−15 %",      popularity: 71, offer: true, palette: ["#7a4a00", "#ffc46b"] },
-  { id: 7,  title: "Tanzfabrik",            artist: "Puls & Plexiglas",  genre: "Elektronik",  year: 2003, price: 22.0,  condition: "Neu",        badge: "−15 %",      popularity: 69, offer: true, palette: ["#4a1f5e", "#d7a4ff"] },
-  { id: 8,  title: "Winternachtsuite",      artist: "Elis Wandsbek",     genre: "Jazz",        year: 1972, price: 29.5,  condition: "Gut",        badge: null,         popularity: 58, palette: ["#254b45", "#a8e6cf"] },
-  { id: 9,  title: "Soulkeller",            artist: "The Copper Tones",  genre: "Soul & Funk", year: 1975, price: 31.0,  condition: "Sehr gut",   badge: "Rare",       popularity: 86, palette: ["#6e2a1f", "#ffb199"] },
-  { id: 10, title: "Groovekomplott",        artist: "Funkstrasse Ost",   genre: "Soul & Funk", year: 2013, price: 25.5,  condition: "Neu",        badge: null,         popularity: 74, palette: ["#8a5a00", "#ffe08a"] },
-  { id: 11, title: "Schrot und Korn",       artist: "Betonlust",         genre: "Rock",        year: 1994, price: 16.99, condition: "Gebraucht",  badge: "Gebraucht",  popularity: 61, used: true, palette: ["#3d3d3d", "#c9c9c9"] },
-  { id: 12, title: "Mikrofonkrieger",       artist: "Zwei mal Zwanzig",  genre: "Hip-Hop",     year: 2020, price: 26.99, condition: "Neu",        badge: "Neu",        popularity: 83, palette: ["#204020", "#b0e57b"] },
+const CHARACTER_OPTIONS = [
+  "energetisch", "dunkel", "verspielt", "melancholisch", "episch",
+  "entspannt", "treibend", "traumig", "warm", "hell", "nostalgisch", "punchy",
 ];
 
-const SHIPPING_NOTE_MIN = 75;
-const SHIPPING_COST = 4.9;
-
 const state = {
-  cart: new Map(),
-  genre: "alle",
+  tracks: [],
   search: "",
-  sort: "beliebt",
+  genre: "alle",
+  sort: "neueste",
 };
 
-const euro = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+const player = { audio: new Audio(), id: null, url: null };
+const coverUrls = new Map();
+
+let selectedAudio = null;
+let selectedCover = null;
+let coverPreviewUrl = null;
+
 const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => [...document.querySelectorAll(sel)];
 
-/* ---------- Catalog rendering ---------- */
+const MB = 1024 * 1024;
+const MAX_UPLOAD_BYTES = 100 * MB;
 
-function priceFor(record) {
-  return record.offer ? round2(record.price * 0.85) : record.price;
-}
+const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
-function round2(value) {
-  return Math.round(value * 100) / 100;
-}
+/* ---------- Catalog ---------- */
 
-function visibleRecords() {
+function visibleTracks() {
   const search = state.search.trim().toLowerCase();
-  let list = RECORDS.filter((r) => {
-    const genreOk = state.genre === "alle" || r.genre === state.genre;
-    const searchOk =
-      !search ||
-      r.title.toLowerCase().includes(search) ||
-      r.artist.toLowerCase().includes(search);
-    return genreOk && searchOk;
+  let list = state.tracks.filter((track) => {
+    const genreOk = state.genre === "alle" || track.tags.genre === state.genre;
+    if (!genreOk) return false;
+    if (!search) return true;
+    const haystack = [
+      track.title,
+      track.artist,
+      track.notes || "",
+      track.tags.genre,
+      track.tags.style || "",
+      ...(track.tags.charakter || []),
+      track.tags.tonart || "",
+      String(track.tags.bpm || ""),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return search.split(/\s+/).every((term) => haystack.includes(term));
   });
 
   switch (state.sort) {
-    case "preis-auf": list.sort((a, b) => priceFor(a) - priceFor(b)); break;
-    case "preis-ab": list.sort((a, b) => priceFor(b) - priceFor(a)); break;
-    case "jahr": list.sort((a, b) => a.year - b.year); break;
-    default: list.sort((a, b) => b.popularity - a.popularity);
+    case "titel": list.sort((a, b) => a.title.localeCompare(b.title, "de")); break;
+    case "bpm-auf": list.sort((a, b) => (a.tags.bpm || 9999) - (b.tags.bpm || 9999)); break;
+    case "bpm-ab": list.sort((a, b) => (b.tags.bpm || 0) - (a.tags.bpm || 0)); break;
+    default: list.sort((a, b) => b.uploadedAt - a.uploadedAt);
   }
   return list;
 }
 
-function recordCard(record) {
+function paletteFor(text) {
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  const hue = hash % 360;
+  return `linear-gradient(135deg, hsl(${hue} 45% 26%), hsl(${(hue + 40) % 360} 55% 52%))`;
+}
+
+function initialsFor(text) {
+  return text
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0] || "")
+    .join("")
+    .toUpperCase();
+}
+
+function coverUrlFor(track) {
+  if (!track.cover) return null;
+  if (!coverUrls.has(track.id)) {
+    coverUrls.set(track.id, URL.createObjectURL(track.cover.blob));
+  }
+  return coverUrls.get(track.id);
+}
+
+function trackCard(track) {
   const template = $("#card-template");
   const node = template.content.firstElementChild.cloneNode(true);
+  node.dataset.id = track.id;
+
   const cover = node.querySelector(".cover");
-
-  cover.style.background = `linear-gradient(135deg, ${record.palette[0]}, ${record.palette[1]})`;
-  node.querySelector(".cover-artist").textContent = record.artist;
-  node.querySelector(".cover-title").textContent = record.title;
-
-  const badge = node.querySelector(".badge");
-  if (record.badge) {
-    badge.textContent = record.badge;
-    badge.classList.toggle("used", Boolean(record.used));
-    badge.classList.toggle("offer", Boolean(record.offer));
+  const coverImg = node.querySelector(".cover-img");
+  const fallback = node.querySelector(".cover-fallback");
+  const url = coverUrlFor(track);
+  if (url) {
+    coverImg.src = url;
+    coverImg.hidden = false;
   } else {
-    badge.hidden = true;
+    fallback.style.background = paletteFor(track.title + track.artist);
+    fallback.textContent = initialsFor(track.title);
   }
 
-  node.querySelector(".card-title").textContent = record.title;
-  node.querySelector(".card-artist").textContent = record.artist;
-  node.querySelector(".card-genre").textContent = record.genre;
-  node.querySelector(".card-year").textContent = record.year;
-  node.querySelector(".card-condition").textContent = record.condition;
+  const playButton = node.querySelector(".play-button");
+  playButton.dataset.id = track.id;
+  playButton.setAttribute("aria-label", `Vorschau von „${track.title}“ abspielen`);
 
-  const finalPrice = priceFor(record);
-  node.querySelector(".card-price").innerHTML = record.offer
-    ? `<s>${euro.format(record.price)}</s>${euro.format(finalPrice)}`
-    : euro.format(finalPrice);
+  node.querySelector(".card-title").textContent = track.title;
+  node.querySelector(".card-artist").textContent = track.artist;
+  node.querySelector(".card-notes").textContent = track.notes || "";
+  node.querySelector(".card-notes").hidden = !track.notes;
 
-  const button = node.querySelector(".add-to-cart");
-  button.dataset.id = String(record.id);
-  button.setAttribute("aria-label", `${record.title} von ${record.artist} in den Warenkorb legen`);
+  const genreTag = node.querySelector(".tag-genre");
+  genreTag.textContent = track.tags.genre;
+  const styleTag = node.querySelector(".tag-style");
+  styleTag.textContent = track.tags.style || "";
+  styleTag.hidden = !track.tags.style;
+
+  const charRow = node.querySelector(".char-row");
+  const charakter = track.tags.charakter || [];
+  charRow.hidden = charakter.length === 0;
+  for (const char of charakter) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tag tag-char";
+    chip.textContent = char;
+    chip.setAttribute("aria-label", `Nach Charakter „${char}“ filtern`);
+    chip.addEventListener("click", () => {
+      state.search = char;
+      $("#search").value = char;
+      renderGrid();
+      $("#katalog").scrollIntoView({ behavior: "smooth" });
+    });
+    charRow.appendChild(chip);
+  }
+
+  node.querySelector(".meta-bpm").textContent = track.tags.bpm ? `${track.tags.bpm} BPM` : "";
+  node.querySelector(".meta-key").textContent = track.tags.tonart || "";
+  node.querySelector(".meta-size").textContent =
+    track.audio.size >= MB ? `${(track.audio.size / MB).toFixed(1)} MB` : `${Math.round(track.audio.size / 1024)} KB`;
+  node.querySelector(".meta-date").textContent = dateFmt.format(new Date(track.uploadedAt));
+
+  node.querySelector(".btn-download").addEventListener("click", () => downloadTrack(track.id));
+  node.querySelector(".btn-delete").addEventListener("click", () => deleteTrack(track.id));
   return node;
 }
 
-function renderCatalog() {
-  const list = visibleRecords();
-  const grid = $("#grid");
-
-  grid.replaceChildren(...list.map(recordCard));
+function renderGrid() {
+  const list = visibleTracks();
+  $("#grid").replaceChildren(...list.map(trackCard));
   $("#empty-state").hidden = list.length > 0;
-  $("#result-info").textContent = `${list.length} ${list.length === 1 ? "Platte" : "Platten"} gefunden`;
+  $("#result-info").textContent = `${list.length} ${list.length === 1 ? "Projekt" : "Projekte"}`;
+  updatePlayButtons();
 }
 
-function renderOffers() {
-  const strip = $("#offer-strip");
-  strip.replaceChildren(
-    ...RECORDS.filter((r) => r.offer).map((record) => {
-      const el = document.createElement("div");
-      el.className = "offer-card";
-      el.innerHTML = `
-        <span class="offer-artist"></span>
-        <p class="offer-title"></p>
-        <p class="offer-price"><s></s><strong></strong></p>
-      `;
-      el.querySelector(".offer-artist").textContent = record.artist;
-      el.querySelector(".offer-title").textContent = record.title;
-      el.querySelector(".offer-price s").textContent = euro.format(record.price);
-      el.querySelector(".offer-price strong").textContent = euro.format(priceFor(record));
-      return el;
+function renderGenreChips() {
+  const container = $("#genre-filters");
+  const genres = [...new Set(state.tracks.map((t) => t.tags.genre))].sort((a, b) =>
+    a.localeCompare(b, "de")
+  );
+  const chips = [["alle", "Alle"], ...genres.map((g) => [g, g])];
+  container.replaceChildren(
+    ...chips.map(([value, label]) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `chip${state.genre === value ? " is-active" : ""}`;
+      chip.dataset.genre = value;
+      chip.textContent = label;
+      return chip;
     })
   );
 }
 
-/* ---------- Cart ---------- */
+function renderAll() {
+  renderGenreChips();
+  renderGrid();
+}
 
-function loadCart() {
-  try {
-    const raw = JSON.parse(localStorage.getItem("schallwerk-cart") || "[]");
-    for (const [id, qty] of raw) {
-      if (RECORDS.some((r) => r.id === id) && Number.isInteger(qty) && qty > 0) {
-        state.cart.set(id, qty);
-      }
-    }
-  } catch {
-    state.cart.clear();
+/* ---------- Player ---------- */
+
+function updatePlayButtons() {
+  for (const button of $$(".play-button")) {
+    const isCurrent = button.dataset.id === player.id;
+    const playing = isCurrent && !player.audio.paused;
+    button.textContent = playing ? "⏸" : "▶";
+    button.setAttribute(
+      "aria-label",
+      playing ? "Vorschau pausieren" : button.getAttribute("aria-label")?.replace("pausieren", "abspielen") || "Vorschau abspielen"
+    );
   }
 }
 
-function saveCart() {
-  localStorage.setItem("schallwerk-cart", JSON.stringify([...state.cart]));
+function updateProgress() {
+  const card = document.querySelector(`.card[data-id="${player.id}"]`);
+  if (!card) return;
+  const bar = card.querySelector(".card-progress");
+  const { duration, currentTime } = player.audio;
+  if (!duration || Number.isNaN(duration)) return;
+  bar.hidden = false;
+  bar.style.width = `${Math.min(100, (currentTime / duration) * 100)}%`;
 }
 
-function addToCart(id) {
-  state.cart.set(id, (state.cart.get(id) || 0) + 1);
-  saveCart();
-  renderCart();
-  const record = RECORDS.find((r) => r.id === id);
-  showToast(`„${record.title}“ liegt im Warenkorb`);
+function stopPlayback() {
+  player.audio.pause();
+  player.audio.removeAttribute("src");
+  player.audio.load();
+  if (player.url) URL.revokeObjectURL(player.url);
+  player.url = null;
+  player.id = null;
+  for (const bar of $$(".card-progress")) bar.hidden = true;
+  updatePlayButtons();
 }
 
-function changeQuantity(id, delta) {
-  const next = (state.cart.get(id) || 0) + delta;
-  if (next <= 0) state.cart.delete(id);
-  else state.cart.set(id, next);
-  saveCart();
-  renderCart();
-}
-
-function cartTotals() {
-  let items = 0;
-  let sum = 0;
-  for (const [id, qty] of state.cart) {
-    const record = RECORDS.find((r) => r.id === id);
-    items += qty;
-    sum += priceFor(record) * qty;
+function togglePlay(id) {
+  if (player.id === id && !player.audio.paused) {
+    player.audio.pause();
+    updatePlayButtons();
+    return;
   }
-  return { items, sum: round2(sum) };
+  if (player.id === id) {
+    player.audio.play();
+    updatePlayButtons();
+    return;
+  }
+  const track = state.tracks.find((t) => t.id === id);
+  if (!track) return;
+  if (player.url) URL.revokeObjectURL(player.url);
+  player.url = URL.createObjectURL(track.audio.blob);
+  player.audio.src = player.url;
+  player.id = id;
+  player.audio.play();
+  updatePlayButtons();
 }
 
-function renderCart() {
-  const { items, sum } = cartTotals();
-  const countEl = $("#cart-count");
+/* ---------- Actions ---------- */
 
-  countEl.hidden = items === 0;
-  countEl.textContent = String(items);
-  $("#cart-total").textContent = euro.format(sum);
+function downloadTrack(id) {
+  const track = state.tracks.find((t) => t.id === id);
+  if (!track) return;
+  const extension = (track.audio.name.match(/\.[a-z0-9]+$/i) || [""])[0];
+  const safeName = `${track.artist} - ${track.title}${extension}`.replace(/[\\/:*?"<>|]/g, "_");
+  const url = URL.createObjectURL(track.audio.blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = safeName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showToast(`Download von „${track.title}“ gestartet`);
+}
 
-  const listEl = $("#cart-items");
-  const emptyEl = $("#cart-empty");
+async function deleteTrack(id) {
+  const track = state.tracks.find((t) => t.id === id);
+  if (!track) return;
+  if (!confirm(`„${track.title}“ wirklich löschen?`)) return;
+  if (player.id === id) stopPlayback();
+  await dbDelete(id);
+  if (coverUrls.has(id)) {
+    URL.revokeObjectURL(coverUrls.get(id));
+    coverUrls.delete(id);
+  }
+  state.tracks = state.tracks.filter((t) => t.id !== id);
+  renderAll();
+  showToast(`„${track.title}“ gelöscht`);
+}
 
-  if (state.cart.size === 0) {
-    listEl.replaceChildren();
-    emptyEl.hidden = false;
+/* ---------- Upload ---------- */
+
+function setAudioFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("audio/") && !/\.(mp3|wav|ogg|flac|m4a|aac|opus)$/i.test(file.name)) {
+    $("#audio-file-info").textContent = "Das ist keine Audiodatei – bitte MP3, WAV, OGG, FLAC oder ähnliches wählen.";
+    selectedAudio = null;
+    return;
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    $("#audio-file-info").textContent = `Datei zu groß (max. 100 MB, aktuell ${(file.size / MB).toFixed(1)} MB).`;
+    selectedAudio = null;
+    return;
+  }
+  selectedAudio = file;
+  $("#audio-file-info").textContent = `Ausgewählt: ${file.name} (${(file.size / MB).toFixed(1)} MB)`;
+  $("#upload-status").textContent = "";
+}
+
+function setCoverFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    $("#upload-status").textContent = "Cover muss eine Bilddatei sein (JPG, PNG, WebP …).";
+    return;
+  }
+  selectedCover = file;
+  if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  coverPreviewUrl = URL.createObjectURL(file);
+  const preview = $("#cover-preview");
+  preview.src = coverPreviewUrl;
+  preview.hidden = false;
+  $("#cover-placeholder").hidden = true;
+  $("#upload-status").textContent = "";
+}
+
+function resetUploadForm() {
+  $("#upload-form").reset();
+  selectedAudio = null;
+  selectedCover = null;
+  $("#audio-file-info").textContent = "";
+  $("#upload-status").textContent = "";
+  const preview = $("#cover-preview");
+  if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  coverPreviewUrl = null;
+  preview.hidden = true;
+  preview.removeAttribute("src");
+  $("#cover-placeholder").hidden = false;
+  for (const chip of $$("#charakter-chips .chip")) chip.classList.remove("is-active");
+}
+
+async function handleUpload(event) {
+  event.preventDefault();
+  const status = $("#upload-status");
+
+  if (!selectedAudio) {
+    status.textContent = "Bitte zuerst eine Audiodatei auswählen.";
+    return;
+  }
+  const title = $("#track-title").value.trim();
+  const artist = $("#track-artist").value.trim();
+  const genre = $("#track-genre").value;
+  if (!title || !artist || !genre) {
+    status.textContent = "Titel, Artist und Genre sind Pflichtfelder.";
+    return;
+  }
+  const bpmValue = $("#track-bpm").value;
+  const bpm = bpmValue === "" ? null : Number(bpmValue);
+  if (bpm !== null && (!Number.isFinite(bpm) || bpm < 40 || bpm > 300)) {
+    status.textContent = "BPM muss zwischen 40 und 300 liegen.";
     return;
   }
 
-  emptyEl.hidden = true;
-  const nodes = [];
-  for (const [id, qty] of state.cart) {
-    const record = RECORDS.find((r) => r.id === id);
-    const node = document.createElement("div");
-    node.className = "cart-item";
-    node.innerHTML = `
-      <div class="cart-item-art" aria-hidden="true"></div>
-      <div>
-        <p class="cart-item-title" style="margin:0"></p>
-        <p class="cart-item-artist" style="margin:0"></p>
-        <p class="cart-item-price" style="margin:0"></p>
-      </div>
-      <div class="qty-controls">
-        <button type="button" data-action="dec" aria-label="Menge verringern">−</button>
-        <span aria-label="Menge">${qty}</span>
-        <button type="button" data-action="inc" aria-label="Menge erhöhen">+</button>
-      </div>
-    `;
-    node.querySelector(".cart-item-art").style.background =
-      `linear-gradient(135deg, ${record.palette[0]}, ${record.palette[1]})`;
-    node.querySelector(".cart-item-art").textContent = record.artist.slice(0, 2).toUpperCase();
-    node.querySelector(".cart-item-title").textContent = record.title;
-    node.querySelector(".cart-item-artist").textContent = record.artist;
-    node.querySelector(".cart-item-price").textContent = `${euro.format(priceFor(record))} × ${qty}`;
-    node.querySelector('[data-action="dec"]').addEventListener("click", () => changeQuantity(id, -1));
-    node.querySelector('[data-action="inc"]').addEventListener("click", () => changeQuantity(id, 1));
-    nodes.push(node);
+  const track = {
+    id: crypto.randomUUID(),
+    title,
+    artist,
+    notes: $("#track-notes").value.trim(),
+    tags: {
+      genre,
+      style: $("#track-style").value.trim(),
+      charakter: $$("#charakter-chips .chip.is-active").map((chip) => chip.dataset.char),
+      bpm,
+      tonart: $("#track-key").value,
+    },
+    audio: {
+      blob: selectedAudio,
+      name: selectedAudio.name,
+      type: selectedAudio.type || "audio/mpeg",
+      size: selectedAudio.size,
+    },
+    cover: selectedCover
+      ? { blob: selectedCover, name: selectedCover.name, type: selectedCover.type }
+      : null,
+    uploadedAt: Date.now(),
+    demo: false,
+  };
+
+  try {
+    await dbAdd(track);
+  } catch (err) {
+    status.textContent = "Speichern fehlgeschlagen – eventuell ist der Browser-Speicher voll.";
+    return;
   }
-  listEl.replaceChildren(...nodes);
-}
-
-/* ---------- Cart drawer ---------- */
-
-function openCart() {
-  $("#cart-drawer").hidden = false;
-  $("#cart-close").focus();
-}
-
-function closeCart() {
-  $("#cart-drawer").hidden = true;
-  $("#cart-button").focus();
+  state.tracks.push(track);
+  renderAll();
+  resetUploadForm();
+  showToast(`„${track.title}“ ist jetzt im Katalog`);
+  $("#katalog").scrollIntoView({ behavior: "smooth" });
 }
 
 /* ---------- Toast ---------- */
@@ -237,79 +382,113 @@ function showToast(message) {
   toast.textContent = message;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 2600);
 }
 
 /* ---------- Events ---------- */
+
+function renderCharacterChips() {
+  const container = $("#charakter-chips");
+  container.replaceChildren(
+    ...CHARACTER_OPTIONS.map((char) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.dataset.char = char;
+      chip.textContent = char;
+      return chip;
+    })
+  );
+}
 
 function bindEvents() {
   $("#genre-filters").addEventListener("click", (event) => {
     const chip = event.target.closest(".chip");
     if (!chip) return;
     state.genre = chip.dataset.genre;
-    for (const el of document.querySelectorAll("#genre-filters .chip")) {
-      el.classList.toggle("is-active", el === chip);
-    }
-    renderCatalog();
+    renderAll();
   });
 
   $("#search").addEventListener("input", (event) => {
     state.search = event.target.value;
-    renderCatalog();
+    renderGrid();
   });
 
   $("#sort").addEventListener("change", (event) => {
     state.sort = event.target.value;
-    renderCatalog();
+    renderGrid();
   });
 
   $("#grid").addEventListener("click", (event) => {
-    const button = event.target.closest(".add-to-cart");
-    if (button) addToCart(Number(button.dataset.id));
+    const play = event.target.closest(".play-button");
+    if (play) togglePlay(play.dataset.id);
   });
 
-  $("#cart-button").addEventListener("click", openCart);
-  $("#cart-close").addEventListener("click", closeCart);
-  $("#cart-backdrop").addEventListener("click", closeCart);
+  player.audio.addEventListener("ended", () => {
+    const finishedId = player.id;
+    player.id = null;
+    const card = document.querySelector(`.card[data-id="${finishedId}"] .card-progress`);
+    if (card) card.hidden = true;
+    updatePlayButtons();
+  });
+  player.audio.addEventListener("timeupdate", updateProgress);
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !$("#cart-drawer").hidden) closeCart();
+  $("#charakter-chips").addEventListener("click", (event) => {
+    const chip = event.target.closest(".chip");
+    if (chip) chip.classList.toggle("is-active");
   });
 
-  $("#checkout").addEventListener("click", () => {
-    if (state.cart.size === 0) {
-      showToast("Dein Warenkorb ist leer.");
-      return;
+  const dropzone = $("#audio-drop");
+  const audioInput = $("#audio-input");
+  dropzone.addEventListener("click", () => audioInput.click());
+  dropzone.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      audioInput.click();
     }
-    const { sum } = cartTotals();
-    const shipping = sum >= SHIPPING_NOTE_MIN ? 0 : SHIPPING_COST;
-    const total = round2(sum + shipping);
-    showToast(`Danke! Demo-Bestellung über ${euro.format(total)} (${shipping === 0 ? "versandkostenfrei" : "inkl. Versand"}).`);
-    state.cart.clear();
-    saveCart();
-    renderCart();
-    closeCart();
   });
-
-  $("#contact-form").addEventListener("submit", (event) => {
+  dropzone.addEventListener("dragover", (event) => {
     event.preventDefault();
-    const form = event.target;
-    if (!form.checkValidity()) {
-      $("#form-status").textContent = "Bitte fülle alle Felder korrekt aus.";
-      return;
-    }
-    $("#form-status").textContent = "Danke! Wir melden uns innerhalb eines Werktags. (Demo – es wird nichts versendet.)";
-    form.reset();
+    dropzone.classList.add("is-dragover");
   });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-dragover"));
+  dropzone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    dropzone.classList.remove("is-dragover");
+    setAudioFile(event.dataTransfer.files[0]);
+  });
+  audioInput.addEventListener("change", () => setAudioFile(audioInput.files[0]));
+
+  $("#cover-input").addEventListener("change", (event) =>
+    setCoverFile(event.target.files[0])
+  );
+
+  $("#upload-form").addEventListener("submit", handleUpload);
 }
 
 /* ---------- Init ---------- */
 
+async function seedAndLoad() {
+  try {
+    state.tracks = await dbAll();
+    const seeded = localStorage.getItem("schallwerk-seed-v1");
+    if (state.tracks.length === 0 && !seeded) {
+      const demos = await createDemoTracks();
+      for (const demo of demos) await dbAdd(demo);
+      state.tracks = demos;
+    }
+    localStorage.setItem("schallwerk-seed-v1", "1");
+  } catch (err) {
+    $("#storage-warning").hidden = false;
+  }
+  renderAll();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   $("#year").textContent = String(new Date().getFullYear());
-  loadCart();
-  renderOffers();
-  renderCatalog();
-  renderCart();
+  renderCharacterChips();
   bindEvents();
+  seedAndLoad();
 });
