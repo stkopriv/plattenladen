@@ -36,6 +36,9 @@ function switchTab(name) {
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", String(active));
   }
+  if (typeof window.scrollTo === "function") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 /* ---------- Catalog ---------- */
@@ -139,7 +142,7 @@ function trackCard(track) {
       state.search = char;
       $("#search").value = char;
       renderGrid();
-      $("#katalog").scrollIntoView({ behavior: "smooth" });
+      switchTab("katalog");
     });
     charRow.appendChild(chip);
   }
@@ -431,7 +434,7 @@ async function handleUpload(event) {
   renderAll();
   resetUploadForm();
   showToast(`„${track.title}“ ist jetzt im Katalog`);
-  $("#katalog").scrollIntoView({ behavior: "smooth" });
+  switchTab("katalog");
 }
 
 /* ---------- Toast ---------- */
@@ -473,7 +476,6 @@ function bindEvents() {
     link.addEventListener("click", (event) => {
       event.preventDefault();
       switchTab(link.dataset.gotoTab);
-      document.getElementById("hochladen")?.scrollIntoView({ behavior: "smooth" });
     });
   });
 
